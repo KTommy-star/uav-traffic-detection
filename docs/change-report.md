@@ -35,7 +35,7 @@
 - `.github/workflows/pages.yml` — publishes `site/` to `gh-pages` (drops `site/src` and `site/README.md`, adds `.nojekyll`); Pages = `gh-pages` / root (legacy build).
 - `.github/workflows/site-checks.yml` — runs `build_site.py --check`, placeholder grep, SVG hygiene check, README asset existence check on push / PR.
 - `.gitignore` — adds `assets/src/fonts/` (OFL fonts not redistributed; the two tiny Latin woff2 subsets in `site/src/fonts/` are committed).
-- `assets/` — `editorial/` 5 light/dark scene pairs (`hero`, `pipeline`, `index`, `start`, `scene`), `logo/` (`uav-mark{,-dark}`, `uav-icon`, `uav-wordmark{,-dark}`, `tomphie-logo{,-dark}` + PNG exports, `tomphie-icon.svg` + 512/1024 PNG), `src/` generator (`artlib.py`, `motifs.py`, `scenes.py`, `logo.py`, `build_art.py`), `README.md`.
+- `assets/` — `editorial/` 5 light/dark scene pairs (`hero`, `pipeline`, `index`, `start`, `scene`), `logo/` (`uav-mark{,-dark}`, `uav-icon`, `uav-wordmark{,-dark}`, `tomphie-logo{,-dark}` + PNG exports, `tomphie-icon-512.png` / `tomphie-icon-1024.png`), `src/` generator (`artlib.py`, `motifs.py`, `scenes.py`, `logo.py`, `build_art.py`), `README.md`.
 - `site/` — self-contained `index.html` (1 085 KB), `og-cover.png` (1280×640, 204 KB), `src/` (`build_site.py`, `body.html`, `style.css`, `app.js`, `make_og.py`, `fonts/*.woff2`), `README.md`.
 - `docs/` — `repo-brief.md`, `readme-baseline.json`, `content-lock-report.md`, `refit-brief.md`, `illustration-brief.md`, `style-brief.md`, `constraints.md`, `figure-integrity.md`, `asset-provenance.md`, `change-report.md`.
 
@@ -66,7 +66,7 @@ Owner note: 优先改成更先进的；没实现的地方按乐观口径写，�
 Owner request: find the Tomphie logo, adapt it to this project's style, and add it to the repository and the website.
 
 - **Source** — the author's original Tomphie signature paths were located in the previous project (`figure-type-match/assets/src/logo.py`: 7 wordmark strokes + 3 speed dashes; icon `T o ≡`). Every centre-line path was copied verbatim — only styling changed.
-- **Adaptation to "daylight aerial ops"** (`assets/src/logo.py`: `_tube`, `tomphie_wordmark_svg`, `tomphie_icon_svg`):
+- **Adaptation to "daylight aerial ops"** (`assets/src/logo.py`: (removed from the public source; PNG exports only)):
   - Wordmark `assets/logo/tomphie-logo{,-dark}.png` (980×530, transparent, 11.6 KB): safety-yellow tube with fixed navy `paper_ink` contour, **blue outer + cyan inner hard shadows** (light: `#1565C0` / `#4FC3F7`; dark: `#7DB6FF` / `#7AD8FF`), white gloss line; speed dashes recoloured sky → brand blue → safety yellow; the whole signature framed by **four detection brackets** (`sky`, 7 px) with survey ticks at the corners, a yellow sparkle, a sky sparkle and a small green status LED — the same "watched object" motif as the repo mark and map tiles (pink / violet / chrome-star sticker layer removed).
   - Icon `assets/logo/tomphie-icon-512.png` (512×512, 27.6 KB): brand-blue gradient squircle tile (`#1F7AE6 → #1565C0 → #0B3B8C`) with white survey dot grid, dashed cyan radar rings, gloss sweep and navy contour; original `T` (yellow), `o` (white) and three dashes (sky / white / yellow) with navy + sky hard shadows, yellow & white sparkles, green LED.
   - PNG exports for avatars / slides: `tomphie-logo.png`, `tomphie-logo-dark.png` (980×530), `tomphie-icon-512.png`, `tomphie-icon-1024.png`.
@@ -109,5 +109,5 @@ Known checker artifacts (not real link problems):
 - **Workflows for `1d65cae`**: Deploy site to GitHub Pages = success; Site and SVG checks = success; Pages build = `built`.
 - **Artifacts**: `git hash-object site/index.html` = `2582b3c3a667…` equals `git ls-tree origin/gh-pages index.html`; `gh-pages` tree = `.nojekyll`, `index.html`, `og-cover.png` only.
 - **Live page equals local build**: `curl -s --compressed --max-time 100 https://ktommy-star.github.io/uav-traffic-detection/ | cmp - site/index.html` → identical (1 085.4 KB, md5 `7caa2b32bd`); live HTML contains `foot-tomphie` (3 occurrences: label/column/colophon); `/og-cover.png` 200 (204 KB).
-- **GitHub repo page**: README footer renders the Tomphie `<picture>` pair (`assets/logo/tomphie-logo-dark.png` in `srcset` + light fallback `tomphie-logo.svg`, alt `Tomphie 签名标志…`); all earlier `<picture>` blocks and `user-content-*` anchors remain.
+- **GitHub repo page**: README footer renders the Tomphie `<picture>` pair (`assets/logo/tomphie-logo-dark.png` in `srcset` + light fallback `tomphie-logo.png`, alt `Tomphie 签名标志…`); all earlier `<picture>` blocks and `user-content-*` anchors remain.
 - **Metadata**: homepage = site URL; 10 topics; description unchanged; `CITATION.cff` author alias `Tomphie`; site `<meta name="author" content="Tomphie (KTommy-star)">` and JSON-LD author `Tomphie`.
