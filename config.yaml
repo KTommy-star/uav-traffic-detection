@@ -1,0 +1,77 @@
+# 无人机车流检测系统 — 全局配置
+
+project:
+  name: "UAV Traffic Detection System"
+  version: "2.0"
+
+# 路径配置
+paths:
+  data_dir: "data"
+  video_dir: "data/videos"
+  demo_dir: "data/demo"
+  model_dir: "models"
+  output_dir: "outputs"
+
+# YOLOv12 检测模型 (yolo12n: 5MB, CPU 可用)
+detection:
+  model: "yolo12m"
+  weights: "models/yolo12m.pt"
+  conf_threshold: 0.25
+  iou_threshold: 0.45
+  input_size: 640
+  frame_skip: 2              # 跳帧检测 (1=每帧, 2=隔帧, 3=隔两帧)
+  classes: [1, 2, 3, 5, 7]   # COCO: bicycle, car, motorcycle, bus, truck
+
+# 训练 (可选微调)
+training:
+  enabled: false
+  dataset: "VisDrone"
+  batch_size: 16
+  epochs: 50
+  learning_rate: 0.001
+  optimizer: "AdamW"
+  early_stop_patience: 10
+
+# ByteTrack 追踪
+tracking:
+  track_thresh: 0.5
+  track_buffer: 30
+  match_thresh: 0.8
+  frame_rate: 30
+
+# 特征提取
+feature:
+  reference_length_m: 3.5    # 参考物实际长度（车道宽，米）
+  smooth_window: 5           # 移动平均窗口
+
+# 拥堵指数 (CI)
+congestion:
+  free_flow_speed: 50        # 自由流速度 km/h
+  max_density: 120            # 拥堵密度 (veh/km/lane), 标准值 100-150
+  free_flow_time: 30         # 自由流通行时间 s
+  max_queue_length: 100      # 最大排队容量
+  weights:
+    speed_ratio: 0.35
+    density: 0.40
+    travel_time_ratio: 0.20
+    queue_length: 0.05
+  levels:
+    smooth: [0, 0.3]
+    mild: [0.3, 0.6]
+    moderate: [0.6, 0.8]
+    severe: [0.8, 1.0]
+  window_minutes: 5
+
+# 事故预警
+warning:
+  levels:
+    high: {prob: 0.8, ttc: 1.2}
+    mid:  {prob: 0.6, ttc: 2.5}
+    low:  {prob: 0.3, ttc: 5.0}
+
+# Web Dashboard
+dashboard:
+  host: "0.0.0.0"
+  port: 8080
+  auto_open: true            # 启动时自动打开浏览器
+  video_source: "data/demo/realdemo.mp4"

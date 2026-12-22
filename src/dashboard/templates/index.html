@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>无人机车流检测系统</title>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+<style>
+/* ============ 主题变量 ============ */
+:root {
+    --bg: #f2f4f7;
+    --panel-bg: #ffffff;
+    --header-bg: #ffffff;
+    --text: #2c3e50;
+    --text-dim: #95a5a6;
+    --border: #e8ecf1;
+    --border-active: #dcdfe6;
+    --stat-bg: #f8f9fb;
+    --progress-bg: #e8ecf1;
+    --placeholder: #bbb;
+    --alert-low-bg: rgba(33,150,243,0.06);
+    --alert-mid-bg: rgba(255,152,0,0.06);
+    --alert-high-bg: rgba(244,67,54,0.06);
+    --video-bg: #e8ecf1;
+    --shadow: 0 1px 3px rgba(0,0,0,0.04);
+    --header-shadow: 0 1px 4px rgba(0,0,0,0.06);
+    --splitter-bg: #dcdfe6;
+    --axis-color: #888;
+    --split-color: #e8ecf1;
+}
+
+[data-theme="dark"] {
+    --bg: #0d1117;
+    --panel-bg: #161b22;
+    --header-bg: #161b22;
+    --text: #c9d1d9;
+    --text-dim: #8b949e;
+    --border: #30363d;
+    --border-active: #484f58;
+    --stat-bg: #21262d;
+    --progress-bg: #30363d;
+    --placeholder: #6e7681;
+    --alert-low-bg: rgba(33,150,243,0.1);
+    --alert-mid-bg: rgba(255,152,0,0.1);
+    --alert-high-bg: rgba(244,67,54,0.1);
+    --video-bg: #21262d;
+    --shadow: 0 1px 3px rgba(0,0,0,0.2);
+    --header-shadow: 0 1px 4px rgba(0,0,0,0.3);
+    --splitter-bg: #30363d;
+    --axis-color: #8b949e;
+    --split-color: #30363d;
+}
+
+/* ============ 全局过渡 ============ */
+body, .header, .panel, .stat-card, .alert-item, .splitter, .video-box, .btn, .file-label {
+    transition: background-color 0.35s ease, color 0.35s ease, border-color 0.35s ease, box-shadow 0.35s ease;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+/* ============ 顶栏 ============ */
+.header { background: var(--header-bg); padding: 14px 24px; border-bottom: 2px solid #4fc3f7; display:flex; justify-content:space-between; align-items:center; box-shadow: var(--header-shadow); }
+.header h1 { font-size: 20px; color: #1565c0; }
+.header-right { display:flex; align-items:center; gap:12px; }
+
+.theme-btn { width:36px; height:36px; border:none; border-radius:50%; cursor:pointer; font-size:18px; display:flex; align-items:center; justify-content:center; background: var(--stat-bg); border:1px solid var(--border); transition: transform 0.3s ease, background 0.35s ease; }
+.theme-btn:hover { transform: rotate(30deg) scale(1.1); }
+.theme-btn:active { transform: rotate(180deg) scale(0.95); }
+
+.status-badge { padding: 4px 14px; border-radius: 12px; font-size:13px; font-weight:600; }
+.status-badge.online { background: #e8f5e9; color: #2e7d32; }
+[data-theme="dark"] .status-badge.online { background: rgba(46,125,50,0.25); color: #66bb6a; }
+.status-badge.processing { background: #fff3e0; color: #e65100; animation: pulse 1s infinite; }
+[data-theme="dark"] .status-badge.processing { background: rgba(230,81,0,0.25); color: #ffb74d; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.5} }
+
+/* ============ 主布局 ============ */
+.main { display:grid; grid-template-columns: 1.6fr 6px 1fr; gap:0; padding:14px; height: calc(100vh - 60px); }
+.main > .left { display:flex; flex-direction:column; padding-right:10px; }
+.main > .right { display:flex; flex-direction:column; gap:12px; overflow-y:auto; padding-left:10px; }
+.splitter { width:6px; background:var(--splitter-bg); cursor:col-resize; border-radius:3px; }
+.splitter:hover, .splitter.active { background:#90caf9; }
+
+.panel { background: var(--panel-bg); border: 1px solid var(--border); border-radius: 10px; padding: 14px; box-shadow: var(--shadow); }
+.panel h3 { font-size:14px; color: #1565c0; margin-bottom:10px; padding-bottom:8px; border-bottom:1px solid var(--border); }
+
+/* ============ 视频 ============ */
+.video-box { flex:1; background:var(--video-bg); border-radius:6px; display:flex; align-items:center; justify-content:center; overflow:hidden; position:relative; min-height:300px; }
+.video-box video { max-width:100%; max-height:100%; display:none; background:#000; }
+.video-box .placeholder { color:var(--placeholder); font-size:14px; text-align:center; }
+.controls { display:flex; gap:10px; margin-top:10px; flex-wrap:wrap; align-items:center; }
+
+/* ============ 按钮 ============ */
+.btn { padding:8px 18px; border:none; border-radius:6px; font-size:13px; cursor:pointer; font-weight:600; }
+.btn:disabled { opacity:0.5; cursor:not-allowed; }
+.btn-primary { background: #1565c0; color:white; }
+.btn-danger { background: #c62828; color:white; }
+.btn:hover:not(:disabled) { filter: brightness(1.15); }
+input[type="file"] { display:none; }
+.file-label { padding:8px 18px; background:#455a64; color:white; border-radius:6px; cursor:pointer; font-size:13px; }
+
+/* ============ 进度条 ============ */
+.progress-wrap { margin-top:10px; display:none; }
+.progress-wrap .info { font-size:12px; color:var(--text-dim); margin-bottom:4px; }
+.progress-bar { width:100%; height:6px; background:var(--progress-bg); border-radius:3px; overflow:hidden; }
+.progress-bar .fill { height:100%; background:linear-gradient(90deg, #1565c0, #4fc3f7); width:0%; transition: width 0.3s; border-radius:3px; }
+
+/* ============ 统计卡片 ============ */
+.stats-grid { display:grid; grid-template-columns: repeat(4, 1fr); gap:8px; margin-bottom:10px; }
+.stat-card { background: var(--stat-bg); border-radius:8px; padding:10px 8px; text-align:center; border:1px solid var(--border); }
+.stat-card .value { font-size:22px; font-weight:700; color: var(--text); }
+.stat-card .label { font-size:11px; color:var(--text-dim); margin-top:2px; }
+.vehicle-types { margin-top:8px; font-size:12px; color: var(--text-dim); display:flex; flex-wrap:wrap; gap:8px; justify-content:center; }
+
+/* ============ 图表 ============ */
+.chart-box { width:100%; height:240px; }
+
+/* ============ 预警 ============ */
+.alerts { max-height:100%; overflow-y:auto; }
+.alert-item { padding:8px 10px; margin:4px 0; border-radius:6px; font-size:12px; line-height:1.6; }
+.alert-item.risk-high { background: var(--alert-high-bg); border-left:4px solid #f44336; }
+.alert-item.risk-mid  { background: var(--alert-mid-bg);  border-left:4px solid #ff9800; }
+.alert-item.risk-low  { background: var(--alert-low-bg);  border-left:4px solid #2196f3; }
+.alert-badge { display:inline-block; padding:1px 8px; border-radius:10px; font-weight:700; font-size:11px; color:#fff; margin-right:6px; }
+.alert-badge.high { background:#f44336; }
+.alert-badge.mid  { background:#ff9800; }
+.alert-badge.low  { background:#2196f3; }
+.alert-detail { color:var(--text-dim); }
+
+/* ============ 权重条 ============ */
+.weight-bars { margin-top:8px; }
+.wbar { display:flex; align-items:center; gap:6px; margin:3px 0; font-size:11px; }
+.wbar .wlabel { width:55px; color:var(--text-dim); text-align:right; flex-shrink:0; }
+.wfill-wrap { flex:1; height:8px; background:var(--progress-bg); border-radius:4px; overflow:hidden; }
+.wfill { height:100%; background:#1565c0; border-radius:4px; width:0%; transition: width 0.4s ease, background 0.35s ease; }
+.wfill-ci { height:100%; border-radius:4px; width:0%; transition: width 0.4s ease, background 0.35s ease; background: linear-gradient(90deg, #66bb6a, #ffa726, #ff7043, #ef5350); }
+.wval { width:38px; color:var(--text-dim); text-align:left; flex-shrink:0; font-size:10px; }
+
+/* ============ 信号灯 ============ */
+.signal-box { display:flex; align-items:center; gap:16px; padding:4px 0; }
+.signal-light { display:flex; flex-direction:column; gap:6px; }
+.signal-light div { width:28px; height:28px; border-radius:50%; background:#444; transition: all 0.3s ease; box-shadow: 0 0 0 rgba(0,0,0,0); }
+.signal-light .s-red.active    { background:#f44336; box-shadow:0 0 18px rgba(244,67,54,0.7); }
+.signal-light .s-yellow.active { background:#ff9800; box-shadow:0 0 18px rgba(255,152,0,0.7); }
+.signal-light .s-green.active  { background:#4caf50; box-shadow:0 0 18px rgba(76,175,80,0.7); }
+.signal-info { flex:1; }
+.signal-phase { font-size:18px; font-weight:700; }
+.signal-timer { font-size:24px; font-weight:700; margin:4px 0; }
+.signal-timing { font-size:11px; color:var(--text-dim); }
+</style>
+</head>
+<body>
+
+<div class="header">
+    <h1>无人机车流检测系统</h1>
+    <div class="header-right">
+        <button class="theme-btn" id="themeBtn" onclick="toggleTheme()" title="切换主题">🌙</button>
+        <span class="status-badge online" id="badge">就绪</span>
+    </div>
+</div>
+
+<div class="main" id="mainGrid">
+    <!-- ====== 左侧：视频 ====== -->
+    <div class="left" id="leftCol">
+        <div class="panel" style="flex:1;display:flex;flex-direction:column;">
+            <h3>检测画面</h3>
+            <div class="video-box" id="videoBox" onclick="document.getElementById('videoUpload').click()" style="cursor:pointer;">
+                <video id="player" controls onclick="event.stopPropagation()"></video>
+                <span class="placeholder" id="noVideo">点击此处上传视频，或使用下方按钮</span>
+            </div>
+            <div class="controls">
+                <label class="file-label" for="videoUpload">上传视频</label>
+                <input type="file" id="videoUpload" accept="video/*">
+                <button class="btn btn-primary" onclick="startProcess()" id="btnProcess">开始分析</button>
+                <button class="btn btn-danger" onclick="stopProcess()" id="btnStop" disabled>停止</button>
+            </div>
+            <div class="progress-wrap" id="progressWrap">
+                <div class="info"><span id="progText">处理中...</span> <span id="progPct">0%</span></div>
+                <div class="progress-bar"><div class="fill" id="progFill"></div></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="splitter" id="splitter"></div>
+
+    <!-- ====== 右侧：CI仪表 + 趋势 + 预警 ====== -->
+    <div class="right" id="rightCol">
+        <!-- 拥堵指数 -->
+        <div class="panel">
+            <h3>拥堵指数 (CI)</h3>
+            <div class="stats-grid">
+                <div class="stat-card"><div class="value" id="ciValue">--</div><div class="label">当前 CI</div></div>
+                <div class="stat-card"><div class="value" id="ciLevel">--</div><div class="label">拥堵等级</div></div>
+                <div class="stat-card"><div class="value" id="vehCount">0</div><div class="label">当前车辆</div></div>
+                <div class="stat-card"><div class="value" id="riskLevel">--</div><div class="label">风险等级</div></div>
+            </div>
+            <div class="vehicle-types" id="vehTypes"></div>
+            <div class="weight-bars" id="weightBars">
+                <div class="wbar"><span class="wlabel">车流密度</span><div class="wfill-wrap"><div class="wfill" id="wDensity"></div></div><span class="wval" id="wDensityVal">--</span></div>
+                <div class="wbar"><span class="wlabel">拥堵指数</span><div class="wfill-wrap"><div class="wfill-ci" id="wCI"></div></div><span class="wval" id="wCIVal">--</span></div>
+            </div>
+            <div class="chart-box" id="gaugeChart"></div>
+        </div>
+
+        <!-- 拥堵趋势 -->
+        <div class="panel">
+            <h3>拥堵趋势</h3>
+            <div class="chart-box" id="trendChart"></div>
+        </div>
+
+        <!-- 事故预警 -->
+        <div class="panel">
+            <h3>事故预警</h3>
+            <div class="alerts" id="alertsBox" style="max-height:160px;"><div style="color:var(--placeholder);text-align:center;padding:20px;">暂无预警</div></div>
+        </div>
+
+        <!-- 信号灯控制 -->
+        <div class="panel">
+            <h3>信号灯控制</h3>
+            <div class="signal-box" id="signalBox">
+                <div class="signal-light" id="signalLight">
+                    <div class="s-red"></div>
+                    <div class="s-yellow"></div>
+                    <div class="s-green"></div>
+                </div>
+                <div class="signal-info">
+                    <div class="signal-phase" id="signalPhase">--</div>
+                    <div class="signal-timer" id="signalTimer">--</div>
+                    <div class="signal-timing" id="signalTiming"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// ==================== 常量 ====================
+const CI_COLORS = {'畅通':'#66bb6a','轻度拥堵':'#ffa726','中度拥堵':'#ff7043','重度拥堵':'#ef5350'};
+const RISK_COLORS = {'low':'#2196f3','mid':'#ff9800','high':'#f44336','safe':'#66bb6a'};
+const RISK_LABELS = { safe:'安全', low:'低风险', mid:'中风险', high:'高风险' };
+const VEH_LABELS = { car:'轿车', bus:'巴士', truck:'卡车', motorcycle:'摩托', bicycle:'自行车' };
+
+// ==================== ECharts 白色主题色 ====================
+function chartColors() {
+    const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+    return {
+        axis: dark ? '#8b949e' : '#888',
+        split: dark ? '#30363d' : '#e8ecf1',
+        detail: dark ? '#58a6ff' : '#1565c0',
+    };
+}
+
+function axisColor() { return chartColors().axis; }
+function splitColor() { return chartColors().split; }
+
+let gaugeChart = null, trendChart = null;
+
+function initCharts() {
+    if (typeof echarts === 'undefined') return;
+    try {
+        const gEl = document.getElementById('gaugeChart');
+        const tEl = document.getElementById('trendChart');
+        if (!gEl || !tEl) return;
+
+        const c = chartColors();
+
+        gaugeChart = echarts.init(gEl);
+        gaugeChart.setOption({
+            series: [{
+                type: 'gauge', radius: '80%',
+                min: 0, max: 1,
+                axisLine: { lineStyle: { color: [[0.3,'#66bb6a'],[0.6,'#ffa726'],[0.8,'#ff7043'],[1,'#ef5350']], width: 16 } },
+                axisTick: { show: false }, splitLine: { show: false },
+                axisLabel: { color: c.axis, fontSize: 10 },
+                detail: { formatter: function(v) { return v.toFixed(3); }, fontSize: 24, color: c.detail, offsetCenter: [0, '55%'] },
+                data: [{ value: 0, name: 'CI' }],
+                pointer: { length: '60%', width: 5 }
+            }]
+        });
+
+        trendChart = echarts.init(tEl);
+        trendChart.setOption({
+            tooltip: { trigger: 'axis' },
+            legend: { data: ['CI', '车辆数'], textStyle: { color: c.axis }, top: 0 },
+            grid: { left: 48, right: 55, top: 35, bottom: 28 },
+            xAxis: { type: 'category', data: [], axisLabel: { color: c.axis, fontSize: 10, formatter: '{value}s' } },
+            yAxis: [
+                { type: 'value', name: 'CI', min: 0, max: 1, axisLabel: { color: c.axis, fontSize: 10 }, splitLine: { lineStyle: { color: c.split } } },
+                { type: 'value', name: '车辆', axisLabel: { color: c.axis, fontSize: 10 }, splitLine: { show: false } }
+            ],
+            series: [
+                { name: 'CI', type: 'line', data: [], smooth: true, lineStyle: { color: '#1565c0', width: 2 },
+                  areaStyle: { color: 'rgba(21,101,192,0.08)' },
+                  markLine: { silent: true, symbol: 'none', lineStyle: { color: '#ff9800', width: 2, type: 'dashed' }, data: [], label: { show: false } } },
+                { name: '车辆数', type: 'bar', yAxisIndex: 1, data: [], itemStyle: { color: 'rgba(21,101,192,0.2)' } }
+            ]
+        });
+    } catch (e) { console.error(e); }
+}
+
+// ==================== 主题切换 ====================
+function toggleTheme() {
+    const html = document.documentElement;
+    const current = html.getAttribute('data-theme');
+    const next = current === 'dark' ? 'light' : 'dark';
+    html.setAttribute('data-theme', next);
+    localStorage.setItem('theme', next);
+
+    const btn = document.getElementById('themeBtn');
+    btn.textContent = next === 'dark' ? '☀️' : '🌙';
+    btn.style.transform = 'rotate(180deg)';
+    setTimeout(() => { btn.style.transform = ''; }, 300);
+
+    rebuildCharts();
+}
+
+function applySavedTheme() {
+    const saved = localStorage.getItem('theme') || 'light';
+    document.documentElement.setAttribute('data-theme', saved);
+    document.getElementById('themeBtn').textContent = saved === 'dark' ? '☀️' : '🌙';
+}
+
+function rebuildCharts() {
+    if (!gaugeChart && !trendChart) return;
+    const c = chartColors();
+
+    if (gaugeChart) {
+        gaugeChart.setOption({
+            series: [{
+                axisLabel: { color: c.axis },
+                detail: { color: c.detail }
+            }]
+        });
+    }
+
+    if (trendChart && allFrames.length > 0) {
+        const labels = allFrames.map(d => Math.round(d.timestamp * 10) / 10);
+        const ciVals = allFrames.map(d => d.ci);
+        const counts = allFrames.map(d => d.vehicle_count);
+        trendChart.setOption({
+            xAxis: { axisLabel: { color: c.axis } },
+            yAxis: [
+                { axisLabel: { color: c.axis }, splitLine: { lineStyle: { color: c.split } } },
+                { axisLabel: { color: c.axis } }
+            ],
+            legend: { textStyle: { color: c.axis } },
+            series: [{ data: ciVals }, { data: counts }]
+        });
+    }
+}
+
+// ==================== 业务 ====================
+let processing = false, ws = null;
+
+function setBadge(text, cls) {
+    const b = document.getElementById('badge');
+    b.textContent = text;
+    b.className = 'status-badge ' + cls;
+}
+
+function showProgress(show) {
+    document.getElementById('progressWrap').style.display = show ? 'block' : 'none';
+}
+
+function updateProgress(cur, total) {
+    if (total === 0) return;
+    const pct = Math.round(cur / total * 100);
+    document.getElementById('progText').textContent = '处理中... ' + cur + '/' + total + ' 帧';
+    document.getElementById('progPct').textContent = pct + '%';
+    document.getElementById('progFill').style.width = pct + '%';
+}
+
+function connectWS() {
+    if (ws) { try { ws.close(); } catch(e) {} }
+    const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+    ws = new WebSocket(proto + '//' + location.host + '/ws/live');
+    ws.onmessage = function(e) {
+        const d = JSON.parse(e.data);
+        if (d.progress && d.progress.total > 0) {
+            updateProgress(d.progress.current, d.progress.total);
+        }
+        if (!d.processing && d.summary && !d.summary.error) {
+            finishProcessing();
+        }
+    };
+    ws.onerror = function() { ws = null; };
+}
+
+function finishProcessing() {
+    processing = false;
+    setBadge('就绪', 'online');
+    showProgress(false);
+    document.getElementById('btnProcess').disabled = false;
+    document.getElementById('btnStop').disabled = true;
+    const player = document.getElementById('player');
+    document.getElementById('noVideo').style.display = 'none';
+    player.style.display = 'block';
+    player.src = '/api/video/annotated?t=' + Date.now();
+    player.load();
+    player.onloadeddata = () => { player.play().catch(() => {}); };
+    startPolling();
+    if (ws) { try { ws.close(); } catch(e) {} }
+}
+
+async function pollProgress() {
+    if (!processing) return;
+    try {
+        const resp = await fetch('/api/status');
+        const d = await resp.json();
+        const pg = d.progress || {};
+        const cur = (pg.current != null) ? pg.current : 0;
+        const tot = (pg.total != null && pg.total > 0) ? pg.total : 0;
+        if (tot > 0) updateProgress(cur, tot);
+        if (!d.processing && d.results_count > 0) { finishProcessing(); return; }
+        if (d.error) {
+            alert('处理失败: ' + d.error);
+            processing = false;
+            setBadge('错误', 'processing');
+            showProgress(false);
+            return;
+        }
+    } catch (e) {}
+    if (processing) setTimeout(pollProgress, 1000);
+}
+
+async function startProcess() {
+    if (processing) return;
+    if (!uploadedVideoPath) {
+        alert('请先上传一个视频文件再点击「开始分析」');
+        return;
+    }
+    processing = true;
+    document.getElementById('btnProcess').disabled = true;
+    document.getElementById('btnStop').disabled = false;
+    setBadge('处理中', 'processing');
+    showProgress(true);
+
+    try {
+        const resp = await fetch('/api/process?video_path=' + encodeURIComponent(uploadedVideoPath), { method: 'POST' });
+        const data = await resp.json();
+        if (data.status !== 'ok') {
+            alert(data.message || '启动失败');
+            processing = false;
+            setBadge('就绪', 'online');
+            showProgress(false);
+            document.getElementById('btnProcess').disabled = false;
+            document.getElementById('btnStop').disabled = true;
+            return;
+        }
+        connectWS();
+        pollProgress();
+    } catch (e) { console.error(e); }
+}
+
+async function stopProcess() {
+    await fetch('/api/abort');
+    processing = false;
+    document.getElementById('btnProcess').disabled = false;
+    document.getElementById('btnStop').disabled = true;
+    setBadge('已停止', 'online');
+    showProgress(false);
+}
+
+function startPolling() {
+    fetchAllData();
+    pollSignal();
+}
+
+async function pollSignal() {
+    try {
+        const resp = await fetch('/api/signal/status');
+        const s = await resp.json();
+        console.log('pollSignal:', s);
+        if (s && s.phase) updateSignalUI(s);
+    } catch (e) { console.error('pollSignal error:', e); }
+    if (allFrames.length > 0) setTimeout(pollSignal, 1000);
+}
+
+function updateSignalUI(s) {
+    // 灯光
+    const redEl = document.querySelector('.s-red');
+    const yellowEl = document.querySelector('.s-yellow');
+    const greenEl = document.querySelector('.s-green');
+    if (redEl) redEl.classList.toggle('active', s.phase === 'RED');
+    if (yellowEl) yellowEl.classList.toggle('active', s.phase === 'YELLOW');
+    if (greenEl) greenEl.classList.toggle('active', s.phase === 'GREEN');
+    // 文字
+    const phEl = document.getElementById('signalPhase');
+    const tmEl = document.getElementById('signalTimer');
+    const tiEl = document.getElementById('signalTiming');
+    if (phEl) { phEl.textContent = s.phase_label || '--'; phEl.style.color = s.phase_color || '#888'; }
+    if (tmEl) { tmEl.textContent = (s.remaining_s || 0).toFixed(0) + 's'; tmEl.style.color = s.phase_color || '#888'; }
+    const t = s.timing || {};
+    if (tiEl) tiEl.textContent = '绿灯 ' + (t.green||0) + 's / 黄灯 ' + (t.yellow||0) + 's / 红灯 ' + (t.red||0) + 's';
+}
+
+async function fetchAllData() {
+    try {
+        const resp = await fetch('/api/chart/ci_trend');
+        allFrames = await resp.json();
+        if (allFrames && allFrames.length > 0) {
+            setupVideoSync();
+            updateUIForFrame(0);
+        }
+    } catch (e) { console.error(e); }
+}
+
+// ==================== 视频同步 ====================
+let allFrames = [];
+let syncActive = false;
+
+function setupVideoSync() {
+    const player = document.getElementById('player');
+    if (!player || syncActive || !allFrames.length) return;
+
+    const ciVals = allFrames.map(d => d.ci);
+    const counts = allFrames.map(d => d.vehicle_count);
+    const labels = allFrames.map(d => Math.round(d.timestamp * 10) / 10);
+    trendChart.setOption({
+        xAxis: { data: labels, axisLabel: { color: axisColor() } },
+        yAxis: [{ axisLabel: { color: axisColor() }, splitLine: { lineStyle: { color: splitColor() } } }, { axisLabel: { color: axisColor() } }],
+        legend: { textStyle: { color: axisColor() } },
+        series: [{ data: ciVals }, { data: counts }]
+    });
+
+    player.addEventListener('timeupdate', onVideoTimeUpdate);
+    player.addEventListener('seeked', onVideoTimeUpdate);
+    syncActive = true;
+}
+
+function onVideoTimeUpdate() {
+    const player = document.getElementById('player');
+    if (!player || !allFrames.length) return;
+    const t = player.currentTime;
+    const idx = findClosestFrame(t);
+    updateUIForFrame(idx);
+}
+
+function findClosestFrame(seconds) {
+    let lo = 0, hi = allFrames.length - 1;
+    while (lo < hi) {
+        const mid = (lo + hi + 1) >> 1;
+        if (allFrames[mid].timestamp <= seconds) lo = mid;
+        else hi = mid - 1;
+    }
+    return lo;
+}
+
+function updateUIForFrame(idx) {
+    if (idx < 0 || idx >= allFrames.length) return;
+    const d = allFrames[idx];
+
+    // 统计卡片
+    document.getElementById('ciValue').textContent = d.ci.toFixed(3);
+    document.getElementById('ciValue').style.color = CI_COLORS[d.level] || '#2c3e50';
+    document.getElementById('ciLevel').textContent = d.level;
+    document.getElementById('ciLevel').style.color = CI_COLORS[d.level] || '#2c3e50';
+    document.getElementById('vehCount').textContent = d.vehicle_count;
+    document.getElementById('riskLevel').textContent = RISK_LABELS[d.risk] || d.risk;
+    document.getElementById('riskLevel').style.color = RISK_COLORS[d.risk] || '#2c3e50';
+
+    // 车型分布
+    const vt = d.vehicle_types || {};
+    const parts = [];
+    for (const [cls, count] of Object.entries(vt)) {
+        const label = VEH_LABELS[cls] || cls;
+        parts.push(label + ': ' + count + ' 辆');
+    }
+    document.getElementById('vehTypes').textContent = parts.length ? parts.join('  |  ') : '';
+
+    // CI 分解条
+    const comp = d.components || {};
+    function setBar(id, val) {
+        const el = document.getElementById(id);
+        if (el) el.style.width = Math.round((val || 0) * 100) + '%';
+    }
+    setBar('wDensity', comp.ci_density);
+    setBar('wCI', d.ci);
+    const cdEl = document.getElementById('wDensityVal');
+    const ciEl = document.getElementById('wCIVal');
+    if (cdEl) cdEl.textContent = (comp.ci_density != null ? comp.ci_density : 0).toFixed(3);
+    if (ciEl) ciEl.textContent = (d.ci != null ? d.ci : 0).toFixed(3);
+
+    // CI 仪表
+    if (gaugeChart) {
+        try { gaugeChart.setOption({ series: [{ data: [{ value: d.ci, name: 'CI' }] }] }); } catch (e) {}
+    }
+
+    // 趋势图播放位置指示线
+    if (trendChart) {
+        try {
+            const ts = Math.round(d.timestamp * 10) / 10;
+            trendChart.setOption({
+                series: [{
+                    markLine: {
+                        silent: true,
+                        symbol: 'none',
+                        lineStyle: { color: '#ffeb3b', width: 2, type: 'dashed' },
+                        label: { show: true, formatter: ts + 's', color: '#ffeb3b', fontSize: 11, position: 'insideEndTop' },
+                        data: [{ xAxis: idx }]
+                    }
+                }]
+            });
+        } catch (e) {}
+    }
+
+    // 预警：从开始累积，出现过的预警持久保留
+    const alertEvents = [];
+    let inAlert = false;
+    for (let i = 0; i <= idx; i++) {
+        const f = allFrames[i];
+        const isAlert = f.risk === 'high' || f.risk === 'mid';
+        if (isAlert && !inAlert) {
+            alertEvents.push(f);
+            inAlert = true;
+        } else if (!isAlert) {
+            inAlert = false;
+        }
+    }
+    const box = document.getElementById('alertsBox');
+    if (alertEvents.length > 0) {
+        box.innerHTML = alertEvents.slice(-12).reverse().map(a => {
+            const badge = a.risk === 'high' ? '<span class="alert-badge high">高风险</span>' :
+                          '<span class="alert-badge mid">中风险</span>';
+            const vt2 = a.vehicle_types || {};
+            const vtParts = [];
+            for (const [cls, count] of Object.entries(vt2)) {
+                const label = VEH_LABELS[cls] || cls;
+                vtParts.push(label + ' ' + count + ' 辆');
+            }
+            const vtStr = vtParts.length ? vtParts.join('，') : a.vehicle_count + ' 辆车';
+            return '<div class="alert-item risk-' + a.risk + '">' +
+                badge +
+                '<span>时间 ' + a.timestamp + 's</span>' +
+                '<span class="alert-detail"> | CI: ' + a.ci.toFixed(3) + ' (' + a.level + ')</span>' +
+                '<span class="alert-detail"> | ' + vtStr + '</span>' +
+                '</div>';
+        }).join('');
+    } else {
+        box.innerHTML = '<div style="color:var(--placeholder);text-align:center;padding:30px;">暂无预警</div>';
+    }
+}
+
+// ==================== 上传 ====================
+let uploadedVideoPath = null;
+
+document.getElementById('videoUpload').addEventListener('change', async function(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    // 清空上一次的所有结果
+    allFrames = [];
+    syncActive = false;
+    uploadedVideoPath = null;
+    const player = document.getElementById('player');
+    player.pause();
+    player.src = '';
+    player.style.display = 'none';
+    player.removeEventListener('timeupdate', onVideoTimeUpdate);
+    player.removeEventListener('seeked', onVideoTimeUpdate);
+    document.getElementById('noVideo').style.display = 'block';
+    document.getElementById('alertsBox').innerHTML = '<div style="color:var(--placeholder);text-align:center;padding:30px;">暂无预警</div>';
+    document.getElementById('ciValue').textContent = '--';
+    document.getElementById('ciValue').style.color = '';
+    document.getElementById('ciLevel').textContent = '--';
+    document.getElementById('ciLevel').style.color = '';
+    document.getElementById('vehCount').textContent = '0';
+    document.getElementById('riskLevel').textContent = '--';
+    document.getElementById('riskLevel').style.color = '';
+    document.getElementById('vehTypes').textContent = '';
+    document.getElementById('wDensityVal').textContent = '--';
+    document.getElementById('wCIVal').textContent = '--';
+    document.getElementById('wDensity').style.width = '0%';
+    document.getElementById('wCI').style.width = '0%';
+    document.getElementById('signalPhase').textContent = '--';
+    document.getElementById('signalTimer').textContent = '--';
+    document.getElementById('signalTiming').textContent = '';
+    document.querySelector('.s-red').classList.remove('active');
+    document.querySelector('.s-yellow').classList.remove('active');
+    document.querySelector('.s-green').classList.remove('active');
+    document.getElementById('btnProcess').textContent = '开始分析';
+    if (gaugeChart) gaugeChart.setOption({ series: [{ data: [{ value: 0, name: 'CI' }] }] });
+    if (trendChart) trendChart.setOption({ xAxis: { data: [] }, series: [{ data: [] }, { data: [] }] });
+
+    const fd = new FormData();
+    fd.append('file', file);
+    const resp = await fetch('/api/upload', { method: 'POST', body: fd });
+    const data = await resp.json();
+    if (data.status === 'ok') {
+        uploadedVideoPath = data.path;
+        document.getElementById('noVideo').textContent = file.name + ' — 点击「开始分析」';
+        document.getElementById('noVideo').style.display = 'block';
+        document.getElementById('btnProcess').textContent = '分析: ' + file.name;
+    }
+});
+
+window.addEventListener('resize', () => {
+    if (gaugeChart) gaugeChart.resize();
+    if (trendChart) trendChart.resize();
+});
+
+// ==================== 面板拖拽调整大小 ====================
+(function() {
+    const grid = document.getElementById('mainGrid');
+    const splitter = document.getElementById('splitter');
+    if (!grid || !splitter) return;
+
+    let dragging = false;
+
+    splitter.addEventListener('mousedown', function(e) {
+        e.preventDefault();
+        dragging = true;
+        splitter.classList.add('active');
+        document.body.style.cursor = 'col-resize';
+        document.body.style.userSelect = 'none';
+    });
+
+    document.addEventListener('mousemove', function(e) {
+        if (!dragging) return;
+        const rect = grid.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const total = rect.width;
+        const splitW = 6 + 20; // splitter width + gaps
+        const leftFrac = Math.max(0.3, Math.min(0.8, x / total));
+        const rightFrac = 1 - leftFrac;
+        grid.style.gridTemplateColumns = leftFrac + 'fr ' + splitW + 'px ' + rightFrac + 'fr';
+    });
+
+    document.addEventListener('mouseup', function() {
+        if (!dragging) return;
+        dragging = false;
+        splitter.classList.remove('active');
+        document.body.style.cursor = '';
+        document.body.style.userSelect = '';
+        // 拖拽结束后 resize 图表
+        if (gaugeChart) gaugeChart.resize();
+        if (trendChart) trendChart.resize();
+    });
+})();
+
+// 初始化
+applySavedTheme();
+initCharts();
+</script>
+</body>
+</html>

@@ -1,0 +1,461 @@
+<a class="skip" href="#main">跳到正文</a>
+<div class="scroll-progress" aria-hidden="true"><span></span></div>
+
+<header class="topbar" id="topbar">
+  <div class="wrap bar">
+    <a class="brand" href="#top" aria-label="UAV Traffic Detection — 回到顶部">
+      <span class="brand-mark" aria-hidden="true">{{ART:mark}}</span>
+      <span class="brand-name">UAV Traffic Detection</span>
+    </a>
+    <nav class="nav" aria-label="页面目录">
+      <a href="#overview">概览</a>
+      <a href="#pipeline">流水线</a>
+      <a href="#modules">模块</a>
+      <a href="#index">指数</a>
+      <a href="#config">配置</a>
+      <a href="#start">快速开始</a>
+      <a href="#advanced">进阶</a>
+      <a class="ext" href="https://github.com/KTommy-star/uav-traffic-detection" target="_blank" rel="noopener">GitHub ↗</a>
+    </nav>
+    <div class="tools">
+      <button class="pill-btn" id="themeBtn" type="button" title="切换主题：自动 / 浅色 / 深色">主题：自动</button>
+      <button class="pill-btn" id="motionBtn" type="button" aria-pressed="false" title="暂停或继续页面动效">动效：开</button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+
+<section class="hero" id="top">
+  <div class="wrap">
+    <p class="eyebrow" data-reveal>本地运行 · YOLOv12 × ByteTrack · localhost:8080</p>
+    <h1 data-reveal>
+      <span class="h1-cn">无人机车流检测系统</span>
+      <span class="h1-en">UAV Traffic Detection</span>
+    </h1>
+    <p class="lede" data-reveal>把一段无人机航拍视频，变成逐帧车辆标注、四级拥堵指数与自适应信号配时。</p>
+    <p class="sub" data-reveal>基于 YOLOv12 检测与 ByteTrack 追踪的本地交通分析系统：上传视频即可在浏览器里看到检测框、轨迹与速度估算，拥堵指数、事故预警与信号灯状态同步联动。Windows 与 macOS 均可双击启动。</p>
+    <div class="actions" data-reveal>
+      <a class="btn primary" href="#start">快速开始</a>
+      <a class="btn" href="#pipeline">看流水线</a>
+      <a class="btn ghost" href="https://github.com/KTommy-star/uav-traffic-detection" target="_blank" rel="noopener">GitHub 仓库 ↗</a>
+    </div>
+    <div class="metrics" aria-label="关键数字" data-reveal>
+      <div class="metric"><b data-count="5">5</b><span>类车辆检测<br>car · bus · truck · motorcycle · bicycle</span></div>
+      <div class="metric"><b data-count="4">4</b><span>级拥堵指数<br>畅通 · 轻度拥堵 · 中度拥堵 · 重度拥堵</span></div>
+      <div class="metric"><b data-count="6">6</b><span>个功能模块<br>检测 · 追踪 · 分析 · 预警 · 信号 · 面板</span></div>
+    </div>
+    <figure class="hero-art editorial-figure" data-reveal>
+      {{ART:scene}}
+      <figcaption>示意图：航拍画面里的五类车辆检测框、扫描无人机、CI 拥堵指数卡与本地控制台；为说明流程而绘制，非运行截图。</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="section" id="overview">
+  <div class="wrap">
+    <div class="sec-head" data-reveal>
+      <span class="kicker">Overview</span>
+      <h2>输入一段航拍视频，得到车流与信号状态</h2>
+      <p class="sec-lede">系统在本地启动一个 FastAPI 服务：后台用 YOLOv12 检测车辆、用 ByteTrack 串起轨迹并估算速度，再计算拥堵指数与事故风险，最后把结果连同一个自适应信号灯一起推到浏览器面板。</p>
+    </div>
+    <div class="grid cols-3">
+      <article class="card" data-reveal>
+        <span class="tag">输入</span>
+        <h3>无人机航拍视频</h3>
+        <p>上传 mp4 等常见格式到 <code>data/videos/</code>，或把文件放进 <code>data/demo/</code>（面板会依次查找这两个目录）。首次运行时 YOLOv12 权重会自动下载到 <code>models/</code>。</p>
+      </article>
+      <article class="card" data-reveal>
+        <span class="tag">处理</span>
+        <h3>检测 → 追踪 → 指标</h3>
+        <p>按 <code>frame_skip</code> 跳帧检测，高 / 低置信度两阶段 IoU 匹配维持轨迹；再用车辆宽度自标定像素-米比例，换算速度、密度、通行时间与排队长度，按四项权重合成 0–1 的拥堵指数。</p>
+      </article>
+      <article class="card" data-reveal>
+        <span class="tag">输出</span>
+        <h3>标注视频与实时面板</h3>
+        <p>输出带检测框、类别、置信度与速度的标注视频（<code>outputs/annotated.mp4</code>）。Dashboard 展示 CI 指标与趋势、车辆类型分布、预警列表和信号灯相位，支持明暗主题。</p>
+      </article>
+    </div>
+    <div class="note" data-reveal><span class="note-ico" aria-hidden="true">i</span><span><b>本地优先。</b> 服务监听 <code>localhost:8080</code>，视频与结果都留在本机；首次启动会自动创建虚拟环境、安装依赖并把 YOLOv12 权重下载到 <code>models/</code>。</span></div>
+  </div>
+</section>
+
+<section class="section" id="pipeline">
+  <div class="wrap">
+    <div class="sec-head" data-reveal>
+      <span class="kicker">Pipeline</span>
+      <h2>五步流水线，从航拍帧到信号灯</h2>
+      <p class="sec-lede">每一帧都走同一条链路：检测、追踪、指数、预警，再到信号配时与面板推送。图中数值取自 <code>config.yaml</code> 与各模块源码。</p>
+    </div>
+    <figure class="editorial-figure wide" data-reveal>
+      {{ART:pipeline}}
+      <figcaption>流水线总览：YOLOv12 检测 → ByteTrack 追踪 → 拥堵指数 → 风险预警 → 自适应信号与 Dashboard。</figcaption>
+    </figure>
+    <div class="table-wrap" data-reveal>
+      <table class="spec-table">
+        <thead><tr><th>#</th><th>阶段</th><th>代码</th><th>做什么</th><th>关键参数</th></tr></thead>
+        <tbody>
+          <tr>
+            <td>01</td><td><b>车辆检测</b></td><td><code>src/detection/detector.py</code></td>
+            <td>YOLOv12 识别 5 类 COCO 车辆：car / bus / truck / motorcycle / bicycle，框出位置与置信度。</td>
+            <td><code>conf 0.25</code> · <code>IoU 0.45</code> · <code>640 px</code> · <code>skip 2</code></td>
+          </tr>
+          <tr>
+            <td>02</td><td><b>追踪与测速</b></td><td><code>src/tracking/tracker.py</code></td>
+            <td>轻量 ByteTrack 两阶段 IoU 匹配维持 ID；由相邻中心点位移 × 像素-米比例 × FPS 估算速度，并分类转向。</td>
+            <td><code>track_thresh 0.5</code> · <code>buffer 30</code> · <code>match 0.8</code></td>
+          </tr>
+          <tr>
+            <td>03</td><td><b>拥堵指数</b></td><td><code>src/analysis/congestion.py</code></td>
+            <td>四维加权：速度比 0.35、密度 0.40、通行时间比 0.20、排队长度 0.05，再做 EMA 时序平滑（0.4 新值 + 0.6 历史）。</td>
+            <td><code>free_flow_speed 50</code> · <code>max_density 120</code> · <code>max_queue_length 100</code> · 四级 <code>0.3 / 0.6 / 0.8</code></td>
+          </tr>
+          <tr>
+            <td>04</td><td><b>事故预警</b></td><td><code>src/warning/warning.py</code></td>
+            <td>TTC / PET 风险评估：按碰撞时间与后侵入时间定级，叠加同向 / 异向车间距判据与低速过滤，输出等级、概率与响应动作。</td>
+            <td>TTC <code>1.2 / 2.5 / 5.0 s</code> · 概率 <code>0.8 / 0.6 / 0.3</code> · 同向 3 / 7 / 12 m · 异向 4 / 10 / 18 m</td>
+          </tr>
+          <tr>
+            <td>05</td><td><b>信号配时</b></td><td><code>src/control/__init__.py</code></td>
+            <td>按 CI 等级套用绿 / 黄 / 红配时，相位按 GREEN → YELLOW → RED 循环，并回报剩余秒数。</td>
+            <td><code>45/3/30</code> → <code>55/3/25</code> → <code>65/4/20</code> → <code>80/4/15</code></td>
+          </tr>
+          <tr>
+            <td>06</td><td><b>面板推送</b></td><td><code>src/dashboard/app.py</code></td>
+            <td>FastAPI 提供上传、处理、中断、结果、趋势与信号接口；<code>/ws/live</code> 每秒推送处理进度与最新帧。</td>
+            <td><code>localhost:8080</code> · WebSocket · ECharts</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="modules">
+  <div class="wrap">
+    <div class="sec-head" data-reveal>
+      <span class="kicker">Modules</span>
+      <h2>六个模块，各司其职</h2>
+      <p class="sec-lede">目录与 README「项目结构」一致：检测、追踪、分析、预警、控制、面板。每条描述都能在对应源码里找到出处。</p>
+    </div>
+    <div class="grid cols-3">
+      <article class="card mod-card" data-reveal>
+        <div class="mod-head"><span class="mod-num">01</span><span class="mod-path">src/detection/detector.py</span></div>
+        <h3>车辆检测</h3>
+        <div class="mod-sub">VehicleDetector · YOLOv12</div>
+        <p>默认加载 <code>yolo12m</code>，可在配置里切换 <code>yolo12n</code> / <code>yolo12m</code> / <code>yolo12x</code>；本地没有权重时自动下载到 <code>models/</code>，设备按 CUDA → Apple MPS → CPU 依次回退。只在 <code>frame_skip</code> 命中的帧上推理。</p>
+        <ul class="facts"><li>5 类 COCO 车辆</li><li>conf 0.25 · IoU 0.45</li><li>640 px · skip 2</li></ul>
+      </article>
+
+      <article class="card mod-card" data-reveal>
+        <div class="mod-head"><span class="mod-num">02</span><span class="mod-path">src/tracking/tracker.py</span></div>
+        <h3>追踪与特征</h3>
+        <div class="mod-sub">ByteTracker · FeatureExtractor</div>
+        <p>高置信度检测与活跃轨迹做 IoU 匈牙利匹配，低置信度检测用于找回丢失轨迹；丢失超过 30 帧才淘汰。速度由相邻中心点位移换算为 km/h（超过 150 归零），并给出 straight / left_turn / right_turn / u_turn 转向标签。</p>
+        <ul class="facts"><li>2 阶段 IoU 匹配</li><li>30 帧丢失缓冲</li><li>轨迹保留 300 点</li></ul>
+      </article>
+
+      <article class="card mod-card" data-reveal>
+        <div class="mod-head"><span class="mod-num">03</span><span class="mod-path">src/analysis/congestion.py</span></div>
+        <h3>拥堵指数</h3>
+        <div class="mod-sub">CongestionIndex · four-factor CI</div>
+        <p>速度比（0.35）、密度（0.40）、通行时间比（0.20）、排队长度（0.05）四类指标归一化后加权求和，再做 EMA 时序平滑（<code>0.4 × 新值 + 0.6 × 历史</code>）；按 0.3 / 0.6 / 0.8 分为畅通、轻度、中度、重度四级。</p>
+        <ul class="facts"><li>四维加权 CI</li><li>EMA 0.4 / 0.6</li><li>0.3 / 0.6 / 0.8 四级</li></ul>
+      </article>
+
+      <article class="card mod-card" data-reveal>
+        <div class="mod-head"><span class="mod-num">04</span><span class="mod-path">src/warning/warning.py</span></div>
+        <h3>事故预警</h3>
+        <div class="mod-sub">AccidentWarning · TTC / PET engine</div>
+        <p>以 TTC（碰撞时间）与 PET（后侵入时间）评估两车冲突风险：TTC ≤ 1.2 / 2.5 / 5.0 s 对应 high / mid / low（概率 0.80 / 0.60 / 0.30），并以同向 3 / 7 / 12 m、异向 4 / 10 / 18 m 车间距作为辅助判据；低速对自动跳过。</p>
+        <ul class="facts"><li>TTC / PET 引擎</li><li>TTC 1.2 / 2.5 / 5.0 s</li><li>同向过滤 cos &gt; 0.6</li></ul>
+      </article>
+
+      <article class="card mod-card" data-reveal>
+        <div class="mod-head"><span class="mod-num">05</span><span class="mod-path">src/control/__init__.py</span></div>
+        <h3>信号灯控制</h3>
+        <div class="mod-sub">SignalController · adaptive timing</div>
+        <p>按 CI 等级套用四套配时：畅通 45 / 3 / 30 秒、轻度 55 / 3 / 25 秒、中度 65 / 4 / 20 秒、重度 80 / 4 / 15 秒（绿 / 黄 / 红）。相位按 GREEN → YELLOW → RED 循环，返回当前相位、颜色与剩余秒数。</p>
+        <ul class="facts"><li>4 套配时</li><li>3 相位循环</li><li>剩余秒数回报</li></ul>
+      </article>
+
+      <article class="card mod-card" data-reveal>
+        <div class="mod-head"><span class="mod-num">06</span><span class="mod-path">src/dashboard/app.py</span></div>
+        <h3>Web Dashboard</h3>
+        <div class="mod-sub">FastAPI · WebSocket · ECharts</div>
+        <p>单页面板包含：视频上传与标注画面、CI 指标与仪表、拥堵趋势图、车辆类型分布、预警列表、信号灯面板；支持明暗主题与左右栏拖动。<code>/ws/live</code> 每秒推送处理进度、最新帧与摘要。</p>
+        <ul class="facts"><li>FastAPI + WebSocket</li><li>ECharts 趋势图</li><li>明暗主题切换</li></ul>
+      </article>
+    </div>
+    <div class="note" data-reveal><span class="note-ico" aria-hidden="true">i</span><span><b>像素-米自标定。</b> <code>pipeline.py</code> 取检测框宽度的中位数，假设轿车宽约 1.8 m 估算每像素米数（限幅 0.02–0.15 m/px）；车道数由「画面中间 40% 为路面」除以 3.5 m 估算，并限制在 1–6 条。</span></div>
+  </div>
+</section>
+
+<section class="section" id="index">
+  <div class="wrap">
+    <div class="sec-head" data-reveal>
+      <span class="kicker">Interactive</span>
+      <h2>拥堵指数与信号配时</h2>
+      <p class="sec-lede">CI 是一个 0–1 的四维加权指数：速度比（0.35）、密度（0.40）、通行时间比（0.20）与排队长度（0.05）各自归一化后加权求和，再做 EMA 时序平滑。拖动下面的滑块，看看同一公式在不同输入下的取值。</p>
+    </div>
+    <figure class="editorial-figure wide" data-reveal>
+      {{ART:index}}
+      <figcaption>左：四维加权公式与算例（0.35·0.44 + 0.40·0.45 + 0.20·0.40 + 0.05·0.08 = 0.42，轻度拥堵）。右上：四级 CI 刻度与 0.30 / 0.60 / 0.80 分界。右下：TTC 风险阈值与四级信号配时。</figcaption>
+    </figure>
+    <div class="grid cols-2 index-grid">
+      <form class="card calc" id="ciForm" aria-label="拥堵指数试算" onsubmit="return false" data-reveal>
+        <h3>CI 试算</h3>
+        <div class="field">
+          <label for="ciSpeed">平均车速 <output id="ciSpeedOut" for="ciSpeed">28</output> <small>km/h</small></label>
+          <input id="ciSpeed" type="range" min="0" max="60" step="1" value="28">
+        </div>
+        <div class="field">
+          <label for="ciDensity">车流密度 <output id="ciDensityOut" for="ciDensity">54</output> <small>辆/km/车道</small></label>
+          <input id="ciDensity" type="range" min="0" max="150" step="1" value="54">
+        </div>
+        <div class="field">
+          <label for="ciTime">平均通行时间 <output id="ciTimeOut" for="ciTime">42</output> <small>s</small></label>
+          <input id="ciTime" type="range" min="10" max="90" step="1" value="42">
+        </div>
+        <div class="field">
+          <label for="ciQueue">排队车辆数 <output id="ciQueueOut" for="ciQueue">8</output> <small>辆</small></label>
+          <input id="ciQueue" type="range" min="0" max="40" step="1" value="8">
+        </div>
+        <div class="calc-out" aria-live="polite">
+          <div class="calc-big"><span id="ciVal">0.42</span><span class="calc-level" id="ciLevel" data-level="mild">轻度拥堵</span></div>
+          <div class="ci-track" aria-hidden="true">
+            <i></i><i></i><i></i><i></i>
+            <span class="ci-pin" id="ciPin" style="left:42%"></span>
+          </div>
+          <div class="ci-ticks" aria-hidden="true"><span>0</span><span>0.30</span><span>0.60</span><span>0.80</span><span>1.0</span></div>
+          <p class="calc-formula" id="ciFormula">I = [0.44, 0.45, 0.40, 0.08] × [0.35, 0.40, 0.20, 0.05]
+CI = 0.35·0.44 + 0.40·0.45 + 0.20·0.40 + 0.05·0.08 = 0.42</p>
+          <p class="calc-hint" id="ciHint">当前落入「轻度拥堵」区间（0.42）。实际流水线还会与上一帧做 EMA 平滑：0.4 × 新值 + 0.6 × 历史。</p>
+        </div>
+        <button class="link-btn" type="button" id="ciReset">恢复默认（28 km/h · 54 辆/km/车道 · 42 s · 8 辆）</button>
+      </form>
+      <div class="stack">
+        <div class="card table-card" data-reveal>
+          <h3>信号配时（绿 / 黄 / 红，秒）</h3>
+          <table class="mini-table">
+            <thead><tr><th>CI 等级</th><th class="num">绿</th><th class="num">黄</th><th class="num">红</th></tr></thead>
+            <tbody>
+              <tr><td><span class="dot g"></span>畅通</td><td class="num">45</td><td class="num">3</td><td class="num">30</td></tr>
+              <tr><td><span class="dot a"></span>轻度拥堵</td><td class="num">55</td><td class="num">3</td><td class="num">25</td></tr>
+              <tr><td><span class="dot o"></span>中度拥堵</td><td class="num">65</td><td class="num">4</td><td class="num">20</td></tr>
+              <tr><td><span class="dot r"></span>重度拥堵</td><td class="num">80</td><td class="num">4</td><td class="num">15</td></tr>
+            </tbody>
+          </table>
+          <p class="fine">来自 <code>src/control/__init__.py</code>：CI 等级越高，绿灯越长、红灯越短；相位按绿 → 黄 → 红循环。</p>
+        </div>
+        <div class="card table-card" data-reveal>
+          <h3>风险预警阈值（TTC / 概率 / 车间距）</h3>
+          <table class="mini-table">
+            <thead><tr><th>等级</th><th class="num">TTC</th><th class="num">概率</th><th class="num">同向</th><th class="num">异向</th></tr></thead>
+            <tbody>
+              <tr><td><span class="dot r"></span>high</td><td class="num">≤ 1.2 s</td><td class="num">0.80</td><td class="num">&lt; 3 m</td><td class="num">&lt; 4 m</td></tr>
+              <tr><td><span class="dot o"></span>mid</td><td class="num">≤ 2.5 s</td><td class="num">0.60</td><td class="num">&lt; 7 m</td><td class="num">&lt; 10 m</td></tr>
+              <tr><td><span class="dot a"></span>low</td><td class="num">≤ 5.0 s</td><td class="num">0.30</td><td class="num">&lt; 12 m</td><td class="num">&lt; 18 m</td></tr>
+            </tbody>
+          </table>
+          <p class="fine">来自 <code>src/warning/warning.py</code>：同向 / 异向按速度夹角判断（余弦 &gt; 0.6 视为同向）；低速对跳过；三级分别对应 200 / 500 / 1000 ms 的路侧响应。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="config">
+  <div class="wrap">
+    <div class="sec-head" data-reveal>
+      <span class="kicker">Configuration</span>
+      <h2>参数都集中在 config.yaml</h2>
+      <p class="sec-lede">模型大小、跳帧、追踪阈值、容量密度、端口与自动打开浏览器……改一个文件即可。下面是常用片段（默认值）。</p>
+    </div>
+    <div class="grid cols-5-7">
+      <pre class="code" data-reveal><button class="copy" type="button" data-copy="#cfgYaml">复制</button><code id="cfgYaml">detection:
+  model: yolo12m        # yolo12n / yolo12m / yolo12x
+  conf_threshold: 0.25
+  iou_threshold: 0.45
+  input_size: 640
+  frame_skip: 2         # 1=每帧, 2=隔帧, 3=隔两帧
+
+tracking:
+  track_thresh: 0.5
+  track_buffer: 30
+  match_thresh: 0.8
+
+congestion:
+  free_flow_speed: 50   # 自由流速度 km/h
+  max_density: 120      # 拥堵密度，辆/km/车道
+  free_flow_time: 30    # 自由流通行时间 s
+  max_queue_length: 100 # 最大排队容量
+  weights:              # 四维权重
+    speed_ratio: 0.35
+    density: 0.40
+    travel_time_ratio: 0.20
+    queue_length: 0.05
+  levels:
+    smooth:   [0, 0.3]
+    mild:     [0.3, 0.6]
+    moderate: [0.6, 0.8]
+    severe:   [0.8, 1.0]
+
+warning:
+  levels:
+    high: {prob: 0.8, ttc: 1.2}
+    mid:  {prob: 0.6, ttc: 2.5}
+    low:  {prob: 0.3, ttc: 5.0}
+
+training:               # 可选：VisDrone 微调
+  enabled: false
+  batch_size: 16
+  epochs: 50
+  optimizer: AdamW
+
+dashboard:
+  port: 8080
+  auto_open: true</code></pre>
+      <div class="card param-card" data-reveal>
+        <h3>几个常改的旋钮</h3>
+        <dl>
+          <div><dt>detection.model</dt><dd>默认 <code>yolo12m</code>；换成 <code>yolo12n</code> 更轻、CPU 也能跑，<code>yolo12x</code> 更准但更吃显存。</dd></div>
+          <div><dt>detection.frame_skip</dt><dd>跳帧间隔：2 表示隔一帧检测一次，跳过帧复用上一帧的检测结果以降低计算量。</dd></div>
+          <div><dt>tracking.track_buffer</dt><dd>轨迹丢失后保留的帧数；短暂遮挡后更容易接回同一个 ID。</dd></div>
+          <div><dt>congestion.weights</dt><dd>四维权重：速度比 0.35、密度 0.40、通行时间比 0.20、排队长度 0.05；按场景自由调整。</dd></div>
+          <div><dt>warning.levels</dt><dd>三级预警的 TTC 阈值与概率：high 1.2 s / 0.80，mid 2.5 s / 0.60，low 5.0 s / 0.30。</dd></div>
+          <div><dt>training</dt><dd>VisDrone 微调模板：batch 16、50 epochs、AdamW、学习率 0.001、早停 10；把 <code>enabled</code> 设为 <code>true</code> 启用。</dd></div>
+          <div><dt>dashboard.port</dt><dd>Web 面板端口，默认 <code>8080</code>，同时决定 <code>start.py</code> 自动打开的地址。</dd></div>
+        </dl>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="start">
+  <div class="wrap">
+    <div class="sec-head" data-reveal>
+      <span class="kicker">Quick start</span>
+      <h2>双击启动，或者终端里跑一行</h2>
+      <p class="sec-lede">首次运行会自动创建 <code>.venv</code> 并安装 <code>requirements.txt</code>（约 3–5 分钟），随后启动 FastAPI 服务并打开浏览器。</p>
+    </div>
+    <div class="grid cols-2">
+      <div class="card start-card" data-reveal>
+        <div class="os-tabs" role="tablist" aria-label="选择启动方式">
+          <button class="os-tab" role="tab" id="tab-win" aria-controls="panel-win" aria-selected="true" type="button">Windows</button>
+          <button class="os-tab" role="tab" id="tab-mac" aria-controls="panel-mac" aria-selected="false" type="button">macOS</button>
+          <button class="os-tab" role="tab" id="tab-cli" aria-controls="panel-cli" aria-selected="false" type="button">手动 / 终端</button>
+        </div>
+        <div class="os-panel" id="panel-win" role="tabpanel" aria-labelledby="tab-win">
+          <p>双击仓库根目录的 <code>启动.bat</code>。脚本会依次寻找 <code>py</code> → <code>python</code> → <code>python3</code>，创建虚拟环境、安装依赖，然后执行 <code>start.py</code>。</p>
+          <p class="fine">若提示「未找到 Python」：安装 Python 3.9+ 并勾选 <b>Add Python to PATH</b>。</p>
+        </div>
+        <div class="os-panel" id="panel-mac" role="tabpanel" aria-labelledby="tab-mac" hidden>
+          <p>双击 <code>启动.command</code>（首次需右键 → 打开，或在「系统设置 → 隐私与安全性」里点「仍要打开」）。也可以在终端里运行 <code>python3 start.py</code>（需已装好依赖）。</p>
+          <p class="fine">首次运行看到「无法验证开发者」属正常现象，右键打开即可；之后可直接双击。</p>
+        </div>
+        <div class="os-panel" id="panel-cli" role="tabpanel" aria-labelledby="tab-cli" hidden>
+          <p>macOS / Linux 终端手动安装并启动：</p>
+          <pre class="code"><button class="copy" type="button" data-copy="#cliCmd">复制</button><code id="cliCmd">git clone https://github.com/KTommy-star/uav-traffic-detection.git
+cd uav-traffic-detection
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+python start.py</code></pre>
+          <p class="fine">Windows 手动方式相同，把激活命令换成 <code>.venv\Scripts\activate</code>。</p>
+        </div>
+        <ul class="ticks">
+          <li>找到 Python 3.9+（依次尝试 <code>py</code> → <code>python</code> → <code>python3</code>）</li>
+          <li>首次运行：创建 <code>.venv</code> 并安装 <code>requirements.txt</code>，约 3–5 分钟</li>
+          <li>执行 <code>start.py</code>：检测 GPU、监听 8080 并自动打开浏览器</li>
+        </ul>
+      </div>
+      <div class="card" data-reveal>
+        <h3>启动之后</h3>
+        <ol class="steps">
+          <li><b>01</b><div><strong>打开面板</strong><span>浏览器自动打开 <code>http://localhost:8080</code>；没自动打开就手动访问。</span></div></li>
+          <li><b>02</b><div><strong>上传视频</strong><span>点击视频区域上传航拍视频，或把文件放进 <code>data/videos/</code>；<code>data/demo/</code> 也会被自动查找。</span></div></li>
+          <li><b>03</b><div><strong>开始分析</strong><span>点击「开始分析」，后台按帧处理，写出 <code>outputs/annotated.mp4</code> 与 <code>outputs/results.json</code>。</span></div></li>
+          <li><b>04</b><div><strong>看结果</strong><span>CI 与等级、拥堵趋势、车辆类型分布、预警列表、信号灯相位与剩余秒数实时刷新。</span></div></li>
+        </ol>
+        <div class="chips"><span class="chip">Python 3.9+</span><span class="chip">Windows 10+ / macOS 12+</span><span class="chip">CUDA / MPS / CPU</span><span class="chip">Chrome / Edge / Safari</span></div>
+        <p class="fine">CPU 模式可用，但处理速度约为 GPU 的 1/5。</p>
+      </div>
+    </div>
+    <figure class="editorial-figure wide" data-reveal>
+      {{ART:start}}
+      <figcaption>一次启动：双击启动脚本或运行 <code>python3 start.py</code>，终端显示 Dashboard 地址并打开本地面板。终端示例为 macOS / Apple MPS；GPU 行随设备为 CUDA / MPS / CPU 之一。</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="section" id="advanced">
+  <div class="wrap">
+    <div class="sec-head" data-reveal>
+      <span class="kicker">Advanced</span>
+      <h2>进阶能力与扩展</h2>
+      <p class="sec-lede">除了默认流程，下面几项能力都能在 <code>config.yaml</code> 与源码里找到对应的参数和实现。</p>
+    </div>
+    <div class="grid cols-2">
+      <article class="card" data-reveal>
+        <span class="tag">四维加权 CI</span>
+        <h3>速度、密度、通行时间、排队长度一起算</h3>
+        <p>速度比 0.35、密度 0.40、通行时间比 0.20、排队长度 0.05，分别按自由流 50 km/h、拥堵密度 120 辆/km/车道、自由流 30 s、最大排队 100 辆归一化后加权求和，EMA 平滑输出 0–1 指数，再按 0.30 / 0.60 / 0.80 分四级。</p>
+      </article>
+      <article class="card" data-reveal>
+        <span class="tag">TTC / PET 风险引擎</span>
+        <h3>从碰撞时间到路侧响应</h3>
+        <p>以 TTC（碰撞时间）与 PET（后侵入时间）定级：high（≤ 1.2 s，200 ms 内信号灯强制红灯 + RSU 广播制动指令）、mid（≤ 2.5 s，路侧 LED 闪烁 + 车载 HUD 警示，500 ms）、low（≤ 5.0 s，数据记录 + 管理中心弹窗，1000 ms）；并叠加同向 / 异向车间距与低速过滤。</p>
+      </article>
+      <article class="card" data-reveal>
+        <span class="tag">VisDrone 微调</span>
+        <h3>在航拍数据上继续训练</h3>
+        <p><code>config.yaml</code> 的 <code>training</code> 提供了 VisDrone 微调模板：batch 16、50 epochs、AdamW、学习率 0.001、早停 10；开启后可在 <code>yolo12m</code> 基础上继续训练，也可切换 <code>yolo12n</code> / <code>yolo12x</code> 平衡速度与精度。</p>
+      </article>
+      <article class="card" data-reveal>
+        <span class="tag">实时面板与部署</span>
+        <h3>本地服务，开箱即用</h3>
+        <p>FastAPI + WebSocket 每秒推送处理进度与最新帧，12 个 REST 端点覆盖上传、处理、中断、结果、趋势、信号与标注视频；设备自动选择 CUDA / Apple MPS / CPU，模型权重按需下载到 <code>models/</code>；GitHub Actions 检查站点构建一致性与 SVG 规范。</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="cite">
+  <div class="wrap">
+    <div class="sec-head" data-reveal>
+      <span class="kicker">Citation</span>
+      <h2>引用与许可</h2>
+      <p class="sec-lede">代码采用 MIT License；Tomphie 品牌名称、签名 logo 与图标（<code>assets/logo/tomphie-*</code>）为作者个人品牌资产、保留所有权利，不在 MIT 许可范围内。若在课程、论文或项目中用到本系统，可参考下面的 BibTeX。</p>
+    </div>
+    <pre class="code" data-reveal><button class="copy" type="button" data-copy="#bib">复制</button><code id="bib">@misc{ktommy-star2026uavtraffic,
+  author       = {KTommy-star},
+  title        = {UAV Traffic Detection System: YOLOv12 + ByteTrack aerial vehicle flow analytics},
+  year         = {2026},
+  howpublished = {\url{https://github.com/KTommy-star/uav-traffic-detection}},
+  note         = {Local FastAPI dashboard, MIT License}
+}</code></pre>
+  </div>
+</section>
+
+</main>
+
+<footer class="footer">
+  <div class="wrap foot-grid">
+    <div class="foot-brand">
+      <span class="foot-lockup art">{{ART:wordmark}}</span>
+      <p>本地优先的无人机航拍车流分析系统 · MIT License</p>
+    </div>
+    <div class="foot-sign">
+      <span class="foot-sign-label">Designed &amp; maintained by</span>
+      <span class="foot-tomphie art">{{ART:tomphie}}</span>
+      <a class="foot-sign-link" href="https://github.com/KTommy-star" target="_blank" rel="noopener">Tomphie · KTommy-star ↗</a>
+    </div>
+    <div class="foot-links">
+      <a href="#top">回到顶部 ↑</a>
+      <a href="https://github.com/KTommy-star/uav-traffic-detection">GitHub</a>
+      <a href="https://github.com/KTommy-star/uav-traffic-detection/issues">Issues</a>
+    </div>
+    <p class="colophon">字体：Barlow Condensed · Barlow · JetBrains Mono（SIL OFL 1.1）。插画为本项目原创 SVG，可用 <code>assets/src/build_art.py</code> 重新生成；Tomphie 品牌标志为作者个人品牌资产、保留所有权利，不在 MIT 许可范围内。Designed &amp; maintained by <b>Tomphie</b> (<a href="https://github.com/KTommy-star">KTommy-star</a>).</p>
+  </div>
+</footer>

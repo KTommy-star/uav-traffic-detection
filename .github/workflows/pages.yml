@@ -1,0 +1,42 @@
+name: Deploy site to GitHub Pages (gh-pages branch)
+
+# Static deployment without a server: the self-contained site/ folder is published to the
+# gh-pages branch, and Pages is configured to build from gh-pages / (root).
+# Page URL: https://ktommy-star.github.io/uav-traffic-detection/
+
+on:
+  push:
+    branches: [main]
+    paths: ['site/**', '.github/workflows/pages.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Publish site/ to gh-pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          rm -rf /tmp/ghp && mkdir -p /tmp/ghp
+          cp -R site/. /tmp/ghp/
+          rm -rf /tmp/ghp/src /tmp/ghp/README.md   # build sources never reach the published site
+          find /tmp/ghp -name '.DS_Store' -delete 2>/dev/null || true
+          touch /tmp/ghp/.nojekyll
+          cd /tmp/ghp
+          git init -q -b gh-pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Deploy site from ${GITHUB_SHA::7}"
+          git push -q --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" gh-pages

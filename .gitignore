@@ -1,0 +1,42 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+dist/
+build/
+
+# Virtualenv
+.venv/
+venv/
+env/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Project outputs
+outputs/*
+!outputs/.gitkeep
+data/videos/*
+!data/videos/.gitkeep
+data/demo/*
+!data/demo/.gitkeep
+
+# Model weights (too large, auto-download)
+models/*.pt
+
+# Test videos (large files)
+可测试用的车流视频/
+
+# Logs
+*.log
+
+# Illustration generator fonts (SIL OFL 1.1 — local only, not redistributed)
+assets/src/fonts/

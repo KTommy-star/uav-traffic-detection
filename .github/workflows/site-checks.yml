@@ -1,0 +1,63 @@
+name: Site and SVG checks
+
+on:
+  pull_request:
+    paths: ['site/**', 'assets/editorial/**', 'assets/logo/**', 'README.md', '.github/workflows/site-checks.yml']
+  push:
+    branches: [main]
+    paths: ['site/**', 'assets/editorial/**', 'assets/logo/**', 'README.md', '.github/workflows/site-checks.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: site/index.html matches site/src (build_site.py --check)
+        run: python3 site/src/build_site.py --check
+
+      - name: No unresolved placeholders
+        run: |
+          if grep -n '{{ART:\|__FONT_' site/index.html; then
+            echo "unresolved placeholder in site/index.html"; exit 1
+          fi
+
+      - name: SVG hygiene (no live text, no scripts, no external fonts)
+        run: |
+          python3 - <<'PY'
+          import re, sys
+          from pathlib import Path
+          bad = []
+          for p in sorted(list(Path('assets/editorial').glob('*.svg')) + list(Path('assets/logo').glob('*.svg'))):
+              s = p.read_text(encoding='utf-8')
+              if re.search(r'<text\b|font-family=|<script\b|<foreignObject|xlink:href', s):
+                  bad.append(p.name)
+          print('svg files checked:', len(list(Path('assets/editorial').glob('*.svg'))) + len(list(Path('assets/logo').glob('*.svg'))))
+          print('hygiene:', 'OK' if not bad else bad)
+          sys.exit(1 if bad else 0)
+          PY
+
+      - name: README local links and image assets exist
+        run: |
+          python3 - <<'PY'
+          import re, sys
+          from pathlib import Path
+          text = Path('README.md').read_text(encoding='utf-8')
+          missing = []
+          for m in re.finditer(r'(?:src|srcset)="([^"]+)"', text):
+              for part in m.group(1).split(','):
+                  src = part.strip().split(' ')[0]
+                  if src.startswith(('http://', 'https://', 'data:')):
+                      continue
+                  if not Path(src).exists():
+                      missing.append(src)
+          print('missing assets:', missing or 'none')
+          sys.exit(1 if missing else 0)
+          PY

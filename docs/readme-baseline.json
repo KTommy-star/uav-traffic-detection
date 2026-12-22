@@ -1,0 +1,204 @@
+{
+  "schema": "readme-inventory/1.0",
+  "sha256_raw": "93f6067db274462dcac9b1ab7cd653403c5be4695a6560ab28a0efc348376471",
+  "content_sha256": "c58dc8ce3693b931f203eb60f5073dc22cc28a0c83489a9e41b69023cf397d6e",
+  "stats": {
+    "lines": 89,
+    "blocks": 28,
+    "headings": 8,
+    "code_blocks": 1,
+    "links": 0,
+    "images": 0,
+    "inline_code": 8,
+    "numbers": 14
+  },
+  "blocks": [
+    {
+      "kind": "heading",
+      "text": "无人机车流检测系统 v2.0"
+    },
+    {
+      "kind": "paragraph",
+      "text": "基于 YOLOv12 + ByteTrack 的无人机航拍车流实时检测与分析系统。"
+    },
+    {
+      "kind": "heading",
+      "text": "功能特性"
+    },
+    {
+      "kind": "list",
+      "text": "车辆检测 — YOLOv12m 模型，支持 5 类车辆（轿车、公交车、卡车、摩托车、自行车）"
+    },
+    {
+      "kind": "list",
+      "text": "多目标追踪 — ByteTrack 算法，实时轨迹追踪与速度估算"
+    },
+    {
+      "kind": "list",
+      "text": "拥堵指数 — 综合速度比、密度、通行时间比、排队长度四个维度"
+    },
+    {
+      "kind": "list",
+      "text": "事故预警 — 基于 TTC（碰撞时间）的风险等级评估"
+    },
+    {
+      "kind": "list",
+      "text": "信号灯控制 — 自适应配时，根据拥堵等级动态调整绿灯时长"
+    },
+    {
+      "kind": "list",
+      "text": "Web Dashboard — 实时监控面板，支持视频上传、在线分析、结果可视化"
+    },
+    {
+      "kind": "paragraph",
+      "text": "Dashboard 包含实时视频标注、拥堵指数趋势图（ECharts）、车辆类型统计、预警列表、信号灯状态面板、明暗主题切换。"
+    },
+    {
+      "kind": "heading",
+      "text": "快速开始"
+    },
+    {
+      "kind": "paragraph",
+      "text": "Windows：双击 启动.bat。首次运行自动创建虚拟环境并安装依赖。"
+    },
+    {
+      "kind": "paragraph",
+      "text": "macOS：双击 启动.command，或终端运行 python3 start.py。首次双击若提示无法验证开发者，右键文件 -> 打开 -> 点\"打开\"。"
+    },
+    {
+      "kind": "paragraph",
+      "text": "服务启动后浏览器自动打开 http://localhost:8080。"
+    },
+    {
+      "kind": "heading",
+      "text": "系统要求"
+    },
+    {
+      "kind": "table",
+      "text": "项目 | 要求 Python | 3.9+ 操作系统 | Windows 10+ / macOS 12+ GPU（推荐） | NVIDIA CUDA / Apple MPS 浏览器 | Chrome / Edge / Safari"
+    },
+    {
+      "kind": "paragraph",
+      "text": "CPU 模式可用，但处理速度约为 GPU 的 1/5。"
+    },
+    {
+      "kind": "heading",
+      "text": "项目结构"
+    },
+    {
+      "kind": "code",
+      "text": "├── start.py # 一键启动入口 ├── 启动.bat # Windows 启动脚本 ├── 启动.command # macOS 启动脚本 ├── config.yaml # 全局配置文件 ├── requirements.txt # Python 依赖 ├── src/ │ ├── detection/ # YOLOv12 车辆检测 │ ├── tracking/ # ByteTrack 追踪 + 特征提取 │ ├── analysis/ # 拥堵指数计算 │ ├── warning/ # 事故预警 │ ├── control/ # 信号灯控制 │ ├── dashboard/ # Web Dashboard │ │ └── templates/ # HTML 模板 │ └── pipeline.py # 主处理流水线 ├── models/ # 模型权重（自动下载） ├── data/ │ ├── videos/ # 上传视频 │ └── demo/ # 示例视频 └── outputs/ # 输出结果",
+      "lang": ""
+    },
+    {
+      "kind": "heading",
+      "text": "配置"
+    },
+    {
+      "kind": "paragraph",
+      "text": "编辑 config.yaml 调整检测参数：detection.model（yolo12n/yolo12m/yolo12x）、detection.frame_skip（跳帧间隔）、congestion.levels（拥堵等级阈值）、dashboard.port（Web 端口）。"
+    },
+    {
+      "kind": "heading",
+      "text": "常见问题"
+    },
+    {
+      "kind": "html",
+      "text": "Windows 提示\"未找到 Python\" 安装 Python 3.9+，安装时勾选 \"Add Python to PATH\" https://www.python.org/downloads/"
+    },
+    {
+      "kind": "html",
+      "text": "中文乱码 浏览器右键 -> 编码 -> UTF-8（Unicode）"
+    },
+    {
+      "kind": "html",
+      "text": "处理速度慢 CPU 模式较慢是正常的。检查是否有 NVIDIA 显卡并安装了 CUDA 版本的 PyTorch。"
+    },
+    {
+      "kind": "html",
+      "text": "macOS 提示\"无法验证开发者\" 右键 .command 文件 -> 打开 -> 点\"打开\"（仅首次需要）"
+    },
+    {
+      "kind": "heading",
+      "text": "许可证"
+    },
+    {
+      "kind": "paragraph",
+      "text": "MIT License"
+    }
+  ],
+  "links": [],
+  "images": [],
+  "inline_code": [
+    {
+      "value": "config.yaml",
+      "count": 1
+    },
+    {
+      "value": "congestion.levels",
+      "count": 1
+    },
+    {
+      "value": "dashboard.port",
+      "count": 1
+    },
+    {
+      "value": "detection.frame_skip",
+      "count": 1
+    },
+    {
+      "value": "detection.model",
+      "count": 1
+    },
+    {
+      "value": "python3 start.py",
+      "count": 1
+    },
+    {
+      "value": "启动.bat",
+      "count": 1
+    },
+    {
+      "value": "启动.command",
+      "count": 1
+    }
+  ],
+  "numbers": [
+    {
+      "value": "0",
+      "count": 1
+    },
+    {
+      "value": "1/5",
+      "count": 1
+    },
+    {
+      "value": "10",
+      "count": 1
+    },
+    {
+      "value": "12",
+      "count": 1
+    },
+    {
+      "value": "2",
+      "count": 5
+    },
+    {
+      "value": "3.9",
+      "count": 2
+    },
+    {
+      "value": "5",
+      "count": 1
+    },
+    {
+      "value": "8",
+      "count": 1
+    },
+    {
+      "value": "8080",
+      "count": 1
+    }
+  ]
+}
